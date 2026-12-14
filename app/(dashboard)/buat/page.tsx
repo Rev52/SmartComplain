@@ -51,25 +51,51 @@ export default function BuatLaporanPage() {
   };
 
   const geocodeAddress = async (alamat: string) => {
-    const query = `${alamat}, Surabaya, Indonesia`;
+    const trimmed = alamat.trim();
 
-    const response = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-        query
-      )}&limit=1&accept-language=id`
+    // Strategi 0: cek apakah input sudah berupa koordinat "lat, lng"
+    const coordMatch = trimmed.match(
+      /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/
     );
-
-    const data = await response.json();
-
-    if (!data || data.length === 0) {
-      return null;
+    if (coordMatch) {
+      return { lat: Number(coordMatch[1]), lng: Number(coordMatch[2]) };
     }
 
-    return {
-      lat: Number(data[0].lat),
-      lng: Number(data[0].lon),
+    // Strategi 1: coba query persis seperti yang diketik user
+    const tryQuery = async (q: string) => {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+          q
+        )}&limit=1&accept-language=id&countrycodes=id`
+      );
+      const data = await res.json();
+      if (data && data.length > 0) {
+        return { lat: Number(data[0].lat), lng: Number(data[0].lon) };
+      }
+      return null;
     };
+
+    // Coba query as-is
+    let result = await tryQuery(trimmed);
+    if (result) return result;
+
+    // Coba tambah ", Surabaya, Indonesia" jika belum ada
+    const sudahAdaSurabaya = /surabaya/i.test(trimmed);
+    if (!sudahAdaSurabaya) {
+      result = await tryQuery(`${trimmed}, Surabaya, Indonesia`);
+      if (result) return result;
+    }
+
+    // Coba hanya bagian pertama sebelum koma (nama jalan saja)
+    const firstSegment = trimmed.split(",")[0].trim();
+    if (firstSegment && firstSegment !== trimmed) {
+      result = await tryQuery(`${firstSegment}, Surabaya, Indonesia`);
+      if (result) return result;
+    }
+
+    return null;
   };
+
 
   const reverseGeocode = async (lat: number, lng: number) => {
     const response = await fetch(
@@ -193,18 +219,43 @@ export default function BuatLaporanPage() {
         fotos.map((foto) => fileToBase64(foto))
       );
 
-      const title = `${kategori} di ${
+      // Klasifikasi AI: dapatkan prioritas dari deskripsi laporan
+      let aiPrioritas = "sedang";
+      let aiKategori = kategori;
+      try {
+        console.log("[AI Classify] Mengirim deskripsi ke AI...");
+        const aiRes = await fetch("/api/ai/classify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ deskripsi }),
+        });
+        console.log("[AI Classify] Status HTTP:", aiRes.status);
+        if (aiRes.ok) {
+          const aiData = await aiRes.json();
+          console.log("[AI Classify] Hasil dari AI:", aiData);
+          if (aiData.prioritas) aiPrioritas = aiData.prioritas;
+          if (aiData.kategori) aiKategori = aiData.kategori;
+        } else {
+          const errText = await aiRes.text();
+          console.error("[AI Classify] Error response:", errText);
+        }
+      } catch (aiErr) {
+        console.error("[AI Classify] Fetch gagal:", aiErr);
+      }
+      console.log("[AI Classify] Prioritas final yang akan disimpan:", aiPrioritas);
+
+      const title = `${aiKategori} di ${
         lokasi.split(",")[0] || "Lokasi tidak diketahui"
       }`;
 
       const { error } = await supabase.from("laporan").insert({
         user_id: user.id,
         judul: title,
-        kategori,
+        kategori: aiKategori,
         lokasi,
         deskripsi,
         status: "menunggu",
-        prioritas: "sedang",
+        prioritas: aiPrioritas,
         foto_url: base64Images,
         lat: finalLat,
         lng: finalLng,

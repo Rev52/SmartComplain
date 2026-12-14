@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 
 type RouteContext = {
   params: Promise<{
@@ -79,19 +79,32 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(_request: NextRequest, context: RouteContext) {
-  const { id } = await context.params;
-  const supabase = await createClient();
+  try {
+    const { id } = await context.params;
+    const supabase = createAdminClient();
 
-  const { error } = await supabase.from("laporan").delete().eq("id", id);
+    const { error, count } = await supabase
+      .from("laporan")
+      .delete({ count: "exact" })
+      .eq("id", id);
 
-  if (error) {
+    if (error) {
+      console.error("[DELETE /api/laporan/[id]] Supabase error:", error);
+      return NextResponse.json(
+        { message: "Gagal menghapus laporan dari database", error: error.message },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      message: "Laporan berhasil dihapus",
+      deletedCount: count,
+    });
+  } catch (err: any) {
+    console.error("[DELETE /api/laporan/[id]] Error:", err);
     return NextResponse.json(
-      { message: "Gagal menghapus laporan", error: error.message },
+      { message: err?.message || "Internal server error" },
       { status: 500 }
     );
   }
-
-  return NextResponse.json({
-    message: "Laporan berhasil dihapus",
-  });
 }

@@ -71,7 +71,7 @@ export default function Sidebar({ isOpen, setIsOpen }: SidebarProps) {
         <div className="p-6 flex items-center gap-3 mb-4">
           <div className="flex flex-col">
             <Image
-              src="/LOGO.png"
+              src="/LOGO.png?v=2"
               alt="SmartComplain"
               width={120}
               height={40}

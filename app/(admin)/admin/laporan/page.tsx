@@ -213,6 +213,7 @@ interface LaporanRowProps {
   isSelected: boolean;
   onSelect: (item: Laporan) => void;
   onStatusChange: (id: string, status: string) => void;
+  onDelete: (id: string, judul: string) => void;
 }
 
 const LaporanRow = memo(
@@ -223,6 +224,7 @@ const LaporanRow = memo(
     isSelected,
     onSelect,
     onStatusChange,
+    onDelete,
   }: LaporanRowProps) {
     return (
       <tr
@@ -250,18 +252,37 @@ const LaporanRow = memo(
         </td>
 
         <td>
-          <select
-            value={item.status}
-            onClick={(e) => e.stopPropagation()}
-            onChange={(e) => onStatusChange(item.id, e.target.value)}
-            className="status-select"
-          >
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2">
+            <select
+              value={item.status}
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => onStatusChange(item.id, e.target.value)}
+              className="status-select"
+            >
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              title="Hapus laporan"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(item.id, item.judul);
+              }}
+              className="flex-shrink-0 p-1.5 rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
+                <path d="M10 11v6M14 11v6" />
+                <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
+              </svg>
+            </button>
+          </div>
         </td>
       </tr>
     );
@@ -281,6 +302,8 @@ export default function AdminLaporanPage() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Laporan | null>(null);
   const [loading, setLoading] = useState(true);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; judul: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -407,6 +430,39 @@ export default function AdminLaporanPage() {
     setSelected(item);
   }, []);
 
+  const handleDeleteRequest = useCallback((id: string, judul: string) => {
+    setDeleteConfirm({ id, judul });
+  }, []);
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!deleteConfirm) return;
+    setDeleting(true);
+
+    try {
+      const res = await fetch(`/api/laporan/${deleteConfirm.id}`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const errMsg = body.message || body.error || res.statusText;
+        console.error("Gagal menghapus laporan:", errMsg);
+        alert(`Gagal menghapus laporan: ${errMsg}`);
+        return;
+      }
+
+      setLaporan((prev) => prev.filter((item) => item.id !== deleteConfirm.id));
+      setTotalItems((prev) => Math.max(0, prev - 1));
+      setSelected((prev) => (prev?.id === deleteConfirm.id ? null : prev));
+      setDeleteConfirm(null);
+    } catch (err: any) {
+      console.error("Error menghapus laporan:", err);
+      alert(`Terjadi kesalahan saat menghapus: ${err?.message || "Koneksi gagal"}`);
+    } finally {
+      setDeleting(false);
+    }
+  }, [deleteConfirm]);
+
   const totalPages = Math.max(1, Math.ceil(totalItems / PER_PAGE));
 
   return (
@@ -510,6 +566,7 @@ export default function AdminLaporanPage() {
                     isSelected={selected?.id === item.id}
                     onSelect={handleSelect}
                     onStatusChange={updateStatus}
+                    onDelete={handleDeleteRequest}
                   />
                 ))
               )}
@@ -527,6 +584,54 @@ export default function AdminLaporanPage() {
       </div>
 
       {selected && <DetailLaporan item={selected} />}
+
+      {/* Modal konfirmasi hapus */}
+      {deleteConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center"
+          style={{ background: "rgba(0,0,0,0.45)" }}
+          onClick={() => !deleting && setDeleteConfirm(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl p-7 max-w-sm w-full mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Icon */}
+            <div className="flex items-center justify-center w-14 h-14 rounded-full bg-red-50 mx-auto mb-4">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
+                <path d="M10 11v6M14 11v6" />
+                <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
+              </svg>
+            </div>
+
+            <h3 className="text-center text-lg font-bold text-gray-800 mb-1">Hapus Laporan?</h3>
+            <p className="text-center text-sm text-gray-500 mb-6">
+              Laporan <span className="font-semibold text-gray-700">&ldquo;{deleteConfirm.judul}&rdquo;</span> akan dihapus permanen dan tidak bisa dikembalikan.
+            </p>
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirm(null)}
+                disabled={deleting}
+                className="flex-1 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteConfirm}
+                disabled={deleting}
+                className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition-colors disabled:opacity-60"
+              >
+                {deleting ? "Menghapus..." : "Ya, Hapus"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

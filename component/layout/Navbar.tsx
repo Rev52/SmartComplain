@@ -8,7 +8,7 @@ export default function Navbar() {
       <div className="flex items-center gap-2">
         <div className="flex flex-col">
           <Image
-            src="/LOGO.png"
+            src="/LOGO.png?v=2"
             alt="SmartComplain"
             width={240}
             height={80}

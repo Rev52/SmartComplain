@@ -27,7 +27,7 @@ const features = [
     icon: Sparkles,
   },
   {
-    title: "Untuk Surabaya",
+    title: "Ruang Peduli",
     description: "Bersama membangun kota yang lebih nyaman.",
     icon: User,
   },
@@ -97,7 +97,7 @@ export default function LoginPage() {
         <section className="hidden bg-[#082b4c] px-10 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-16">
           <div>
             <Image
-              src="/LOGO.png"
+              src="/LOGO.png?v=2"
               alt="SmartComplain"
               width={240}
               height={90}
@@ -107,7 +107,7 @@ export default function LoginPage() {
 
             <div className="mt-16 max-w-xl">
               <p className="mb-4 inline-flex rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-blue-100">
-                SmartComplain Surabaya
+                SmartComplain
               </p>
 
               <h1 className="text-4xl font-bold leading-tight xl:text-5xl">
@@ -162,7 +162,7 @@ export default function LoginPage() {
             <div className="mb-6 flex justify-center lg:hidden">
               <div className="rounded-2xl bg-white px-5 py-3 shadow-lg">
                 <Image
-                  src="/LOGO2.png"
+                  src="/LOGO2.png?v=2"
                   alt="SmartComplain"
                   width={180}
                   height={70}

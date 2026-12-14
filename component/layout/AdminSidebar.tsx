@@ -68,7 +68,7 @@ export default function AdminSidebar({ profile }: AdminSidebarProps) {
         {/* Logo */}
         <div className="p-6 flex items-center justify-center mb-4">
           <Image
-            src="/LOGO.png"
+            src="/LOGO.png?v=2"
             alt="SmartComplain"
             width={160}
             height={60}

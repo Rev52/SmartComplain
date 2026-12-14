@@ -12,7 +12,7 @@ export default function MobileHeader({ onMenuClick }: MobileHeaderProps) {
     <div className="md:hidden flex items-center justify-between bg-[#0A2647] text-white p-4 sticky top-0 z-30 shadow-md">
       <div className="flex items-center gap-3">
         <Image
-          src="/LOGO.png"
+          src="/LOGO.png?v=2"
           alt="SmartComplain"
           width={100}
           height={30}

@@ -57,7 +57,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <header className="sticky top-0 z-900 flex h-16 items-center justify-between bg-[#082b4c] px-4 shadow-md lg:hidden">
                 <Link href="/admin/beranda" className="flex items-center">
                     <Image
-                        src="/LOGO.png"
+                        src="/LOGO.png?v=2"
                         alt="SmartComplain"
                         width={160}
                         height={56}
@@ -94,7 +94,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                 <div className="flex h-20 items-center justify-between border-b border-white/10 px-5">
                     <Link href="/admin/beranda" onClick={() => setIsSidebarOpen(false)}>
                         <Image
-                            src="/LOGO.png"
+                            src="/LOGO.png?v=2"
                             alt="SmartComplain"
                             width={170}
                             height={60}

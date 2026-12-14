@@ -42,8 +42,8 @@ export default function LandingPage() {
               Platform Pengaduan <br /> Fasilitas Publik
             </h1>
             <p className="text-lg text-slate-700 mb-8 max-w-md">
-              Laporkan fasilitas publik di Surabaya dengan mudah untuk warga
-              Surabaya yang lebih baik.
+              Laporkan permasalahan fasilitas umum dengan mudah untuk menciptakan lingkungan 
+              yang lebih bersih, aman, dan nyaman bagi semua.
             </p>
             <Link
               href="/login"

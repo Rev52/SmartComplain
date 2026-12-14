@@ -1,7 +1,8 @@
 // components/maps/LaporanMap.tsx
 "use client";
 
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { useEffect } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -123,6 +124,31 @@ function MarkerPopup({ item }: { item: LaporanItem }) {
   );
 }
 
+// ── Sub-komponen: Auto fit bounds ke semua marker ────────
+function FitBoundsHelper({ laporan }: { laporan: LaporanItem[] }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!laporan || laporan.length === 0) return;
+
+    const validPoints = laporan
+      .filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng))
+      .map((item) => [item.lat, item.lng] as [number, number]);
+
+    if (validPoints.length === 0) return;
+
+    if (validPoints.length === 1) {
+      map.setView(validPoints[0], 14);
+      return;
+    }
+
+    const bounds = L.latLngBounds(validPoints);
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+  }, [laporan, map]);
+
+  return null;
+}
+
 // ── Komponen utama ─────────────────────────────────────────
 export default function LaporanMap({ laporan, loading }: LaporanMapProps) {
   return (
@@ -136,6 +162,7 @@ export default function LaporanMap({ laporan, loading }: LaporanMapProps) {
           attribution="&copy; OpenStreetMap"
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <FitBoundsHelper laporan={laporan} />
         {laporan.map((item) => (
           <Marker
             key={item.id}
